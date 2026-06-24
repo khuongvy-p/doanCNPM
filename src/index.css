@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  /* Reusable form input style — used across all form modals */
+  .input {
+    @apply w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition-all bg-white;
+  }
+  /* Reusable form label style */
+  .label {
+    @apply block text-sm font-medium text-gray-700 mb-1.5;
+  }
+}
