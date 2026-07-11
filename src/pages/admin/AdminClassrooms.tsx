@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Pencil, Trash2, Building2 } from 'lucide-react';
 import { useData } from '../../contexts/DataContext';
 import Modal from '../../components/Modal';
+import { useNotify } from '../../contexts/NotificationContext';
 import Badge from '../../components/Badge';
 import type { Classroom } from '../../types';
 
@@ -25,20 +26,27 @@ export default function AdminClassrooms() {
   const openCreate = () => { setEditing(null); setForm(EMPTY); setModalOpen(true); };
   const openEdit = (r: Classroom) => {
     setEditing(r);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id, ...rest } = r;
-    setForm(rest);
+    setForm({ name: r.name, capacity: r.capacity, location: r.location, equipment: r.equipment, status: r.status });
     setModalOpen(true);
   };
 
-  const handleSave = () => {
+  const { addNotification } = useNotify();
+
+  const handleSave = async () => {
     if (!form.name) return;
-    if (editing) {
-      dispatch({ type: 'UPDATE_CLASSROOM', payload: { ...editing, ...form } });
-    } else {
-      dispatch({ type: 'ADD_CLASSROOM', payload: { ...form, id: `r${Date.now()}` } });
+    try {
+      if (editing) {
+        await dispatch({ type: 'UPDATE_CLASSROOM', payload: { ...editing, ...form } });
+        addNotification('Cập nhật phòng học', `Đã cập nhật phòng ${form.name}`, 'system', ['admin']);
+      } else {
+        await dispatch({ type: 'ADD_CLASSROOM', payload: { ...form, id: `r${Date.now()}` } });
+        addNotification('Phòng học mới', `Đã thêm phòng ${form.name}`, 'system', ['admin']);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Thao tác thất bại';
+      addNotification('Lỗi', msg, 'system', ['admin']);
     }
-    setModalOpen(false);
   };
 
   const field = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -130,7 +138,7 @@ export default function AdminClassrooms() {
             <p className="text-sm text-gray-500 mb-5">Xoá phòng học này?</p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setDeleteId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Huỷ</button>
-              <button onClick={() => { dispatch({ type: 'DELETE_CLASSROOM', payload: deleteId }); setDeleteId(null); }} className="px-4 py-2 text-sm bg-red-500 text-white rounded-xl hover:bg-red-600">Xoá</button>
+              <button onClick={() => { dispatch({ type: 'DELETE_CLASSROOM', payload: deleteId }); addNotification('Xoá phòng học', 'Đã xoá phòng học', 'system', ['admin']); setDeleteId(null); }} className="px-4 py-2 text-sm bg-red-500 text-white rounded-xl hover:bg-red-600">Xoá</button>
             </div>
           </div>
         </div>

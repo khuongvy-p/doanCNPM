@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Pencil, Trash2, Search, BookOpen } from 'lucide-react';
 import { useData } from '../../contexts/DataContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotify } from '../../contexts/NotificationContext';
 import Modal from '../../components/Modal';
 import Badge from '../../components/Badge';
 import type { Course } from '../../types';
@@ -18,6 +19,7 @@ const levelBadge = { beginner: 'green', intermediate: 'blue', advanced: 'orange'
 export default function AdminCourses() {
   const { courses, enrollments, dispatch } = useData();
   const { users } = useAuth();
+  const { addNotification } = useNotify();
   const teachers = users.filter(u => u.role === 'teacher');
 
   const [search, setSearch] = useState('');
@@ -25,6 +27,7 @@ export default function AdminCourses() {
   const [editing, setEditing] = useState<Course | null>(null);
   const [form, setForm] = useState<Omit<Course, 'id' | 'createdAt'>>(EMPTY);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState('');
 
   const filtered = courses.filter(c =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -34,37 +37,58 @@ export default function AdminCourses() {
   const openCreate = () => {
     setEditing(null);
     setForm(EMPTY);
+    setSaveError('');
     setModalOpen(true);
   };
 
   const openEdit = (course: Course) => {
     setEditing(course);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id, createdAt, ...rest } = course;
-    setForm(rest);
+    setForm({ name: course.name, description: course.description, teacherId: course.teacherId, price: course.price, duration: course.duration, level: course.level, category: course.category, maxStudents: course.maxStudents, image: course.image, status: course.status });
+    setSaveError('');
     setModalOpen(true);
   };
 
-  const handleSave = () => {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSave = async () => {
     if (!form.name || !form.teacherId) return;
-    if (editing) {
-      dispatch({ type: 'UPDATE_COURSE', payload: { ...editing, ...form } });
-    } else {
-      dispatch({
-        type: 'ADD_COURSE',
-        payload: { ...form, id: `c${Date.now()}`, createdAt: new Date().toISOString().split('T')[0] },
-      });
+    setSaveError('');
+    setIsSaving(true);
+    try {
+      if (editing) {
+        await dispatch({ type: 'UPDATE_COURSE', payload: { ...editing, ...form } });
+        addNotification('Cập nhật môn học', `Đã cập nhật môn học ${form.name}`, 'system', ['admin']);
+      } else {
+        await dispatch({
+          type: 'ADD_COURSE',
+          payload: { ...form, id: `c${Date.now()}`, createdAt: new Date().toISOString().split('T')[0] },
+        });
+        addNotification('Môn học mới', `Đã thêm môn học ${form.name}`, 'system', ['admin']);
+      }
+      setModalOpen(false);
+    } catch (err) {
+      const e = err as { message?: string };
+      setSaveError(e.message || 'Lưu thất bại');
+    } finally {
+      setIsSaving(false);
     }
-    setModalOpen(false);
   };
 
   const handleDelete = (id: string) => {
     dispatch({ type: 'DELETE_COURSE', payload: id });
     setDeleteId(null);
+    addNotification('Xoá môn học', `Đã xoá môn học`, 'system', ['admin']);
   };
 
-  const field = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-    setForm(prev => ({ ...prev, [key]: e.target.type === 'number' ? Number(e.target.value) : e.target.value }));
+  const field = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const val = e.target.value;
+    if (e.target.type === 'number') {
+      const parsed = parseInt(val, 10);
+      setForm(prev => ({ ...prev, [key]: isNaN(parsed) ? 0 : parsed }));
+    } else {
+      setForm(prev => ({ ...prev, [key]: val }));
+    }
+  };
 
   return (
     <div>
@@ -95,7 +119,7 @@ export default function AdminCourses() {
           <table className="w-full">
             <thead>
               <tr className="text-xs text-gray-500 uppercase tracking-wide border-b border-gray-100">
-                {['Môn học', 'Giáo viên', 'Danh mục', 'Giá', 'Học viên', 'Trình độ', 'Trạng thái', ''].map(h => (
+                {['Môn học', 'Giáo viên', 'Thể loại', 'Giá', 'Học viên', 'Trình độ', 'Trạng thái', ''].map(h => (
                   <th key={h} className="text-left px-5 py-3 font-medium">{h}</th>
                 ))}
               </tr>
@@ -103,7 +127,7 @@ export default function AdminCourses() {
             <tbody>
               {filtered.map(c => {
                 const teacher = teachers.find(t => t.id === c.teacherId);
-                const count = enrollments.filter(e => e.courseId === c.id && e.status === 'active').length;
+                const count = enrollments.filter(e => e.courseId === c.id && e.status === 'active' && users.some(u => u.id === e.studentId)).length;
                 return (
                   <tr key={c.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                     <td className="px-5 py-3">
@@ -172,7 +196,7 @@ export default function AdminCourses() {
             </select>
           </div>
           <div>
-            <label className="label">Danh mục</label>
+            <label className="label">Thể loại</label>
             <input value={form.category} onChange={field('category')} className="input" placeholder="VD: Lập trình" />
           </div>
           <div>
@@ -207,9 +231,12 @@ export default function AdminCourses() {
             <input value={form.image} onChange={field('image')} className="input" placeholder="https://..." />
           </div>
         </div>
+        {saveError && <p className="text-sm text-red-500 mt-2">{saveError}</p>}
         <div className="flex justify-end gap-3 mt-6">
           <button onClick={() => setModalOpen(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl transition-colors">Huỷ</button>
-          <button onClick={handleSave} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-medium">Lưu</button>
+          <button onClick={handleSave} disabled={isSaving} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-medium disabled:opacity-50">
+            {isSaving ? 'Đang lưu...' : 'Lưu'}
+          </button>
         </div>
       </Modal>
 

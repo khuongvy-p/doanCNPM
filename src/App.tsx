@@ -1,15 +1,19 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { DataProvider } from './contexts/DataContext';
+import { ToastProvider } from './contexts/ToastContext';
+import { NotificationProvider } from './contexts/NotificationContext';
 import type { UserRole } from './types';
 
 // Layout
 import AppLayout from './components/AppLayout';
+import ToastContainer from './components/ToastContainer';
 
 // Public pages
 import Login from './pages/Login';
 import Register from './pages/Register';
 import PublicCourses from './pages/PublicCourses';
+import PublicCourseDetail from './pages/PublicCourseDetail';
 
 // Admin pages
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -25,12 +29,18 @@ import TeacherDashboard from './pages/teacher/TeacherDashboard';
 import TeacherStudents from './pages/teacher/TeacherStudents';
 import TeacherCourses from './pages/teacher/TeacherCourses';
 import TeacherSchedule from './pages/teacher/TeacherSchedule';
+import TeacherPoints from './pages/teacher/TeacherPoints';
+import TeacherDocuments from './pages/teacher/TeacherDocuments';
 
 // Student pages
 import StudentDashboard from './pages/student/StudentDashboard';
 import StudentSchedule from './pages/student/StudentSchedule';
 import StudentBuyCourses from './pages/student/StudentBuyCourses';
 import StudentRatings from './pages/student/StudentRatings';
+import CourseDetail from './pages/student/CourseDetail';
+import ShoppingCartPage from './pages/student/ShoppingCart';
+import StudentResults from './pages/student/StudentResults';
+import StudentDocuments from './pages/student/StudentDocuments';
 
 // Shared pages
 import ProfilePage from './pages/shared/ProfilePage';
@@ -78,6 +88,7 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/courses" element={<PublicCourses />} />
+      <Route path="/courses/:id" element={<PublicCourseDetail />} />
 
       {/* Protected routes — có sidebar layout */}
       <Route element={
@@ -102,12 +113,18 @@ function AppRoutes() {
         <Route path="/teacher/students" element={<ProtectedRoute roles={['teacher']}><TeacherStudents /></ProtectedRoute>} />
         <Route path="/teacher/courses" element={<ProtectedRoute roles={['teacher']}><TeacherCourses /></ProtectedRoute>} />
         <Route path="/teacher/schedule" element={<ProtectedRoute roles={['teacher']}><TeacherSchedule /></ProtectedRoute>} />
+        <Route path="/teacher/points" element={<ProtectedRoute roles={['teacher']}><TeacherPoints /></ProtectedRoute>} />
+        <Route path="/teacher/documents" element={<ProtectedRoute roles={['teacher']}><TeacherDocuments /></ProtectedRoute>} />
 
         {/* Student routes */}
         <Route path="/student" element={<ProtectedRoute roles={['student']}><StudentDashboard /></ProtectedRoute>} />
         <Route path="/student/schedule" element={<ProtectedRoute roles={['student']}><StudentSchedule /></ProtectedRoute>} />
         <Route path="/student/courses" element={<ProtectedRoute roles={['student']}><StudentBuyCourses /></ProtectedRoute>} />
+        <Route path="/student/course/:id" element={<ProtectedRoute roles={['student']}><CourseDetail /></ProtectedRoute>} />
+        <Route path="/student/documents" element={<ProtectedRoute roles={['student']}><StudentDocuments /></ProtectedRoute>} />
+        <Route path="/student/cart" element={<ProtectedRoute roles={['student']}><ShoppingCartPage /></ProtectedRoute>} />
         <Route path="/student/ratings" element={<ProtectedRoute roles={['student']}><StudentRatings /></ProtectedRoute>} />
+        <Route path="/student/results" element={<ProtectedRoute roles={['student']}><StudentResults /></ProtectedRoute>} />
       </Route>
 
       {/* Fallback — redirect về root */}
@@ -121,7 +138,12 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <DataProvider>
-          <AppRoutes />
+          <NotificationProvider>
+            <ToastProvider>
+              <AppRoutes />
+              <ToastContainer />
+            </ToastProvider>
+          </NotificationProvider>
         </DataProvider>
       </AuthProvider>
     </BrowserRouter>

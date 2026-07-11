@@ -8,11 +8,12 @@ export default function Register() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' });
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const set = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(prev => ({ ...prev, [field]: e.target.value }));
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     if (form.password !== form.confirm) {
@@ -23,12 +24,14 @@ export default function Register() {
       setError('Mật khẩu phải có ít nhất 6 ký tự.');
       return;
     }
-    const ok = register(form.name, form.email, form.password, form.phone);
-    if (!ok) {
-      setError('Email này đã được sử dụng.');
+    setLoading(true);
+    const err = await register(form.name, form.email, form.password, form.phone);
+    setLoading(false);
+    if (err) {
+      setError(err);
       return;
     }
-    navigate('/student');
+    navigate('/login');
   };
 
   return (
@@ -38,7 +41,7 @@ export default function Register() {
           <div className="w-9 h-9 rounded-xl bg-blue-500 flex items-center justify-center">
             <GraduationCap size={20} className="text-white" />
           </div>
-          <span className="text-2xl font-bold text-white">EduManage</span>
+          <span className="text-2xl font-bold text-white">EduHub</span>
         </div>
 
         <div className="bg-white rounded-2xl shadow-2xl p-8">
@@ -110,9 +113,10 @@ export default function Register() {
 
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition-colors text-sm mt-1"
+              disabled={loading}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors text-sm mt-1"
             >
-              Đăng ký
+              {loading ? 'Đang đăng ký...' : 'Đăng ký'}
             </button>
           </form>
 

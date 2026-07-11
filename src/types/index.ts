@@ -9,6 +9,7 @@ export interface User {
   phone?: string;
   avatar?: string;
   createdAt: string;
+  accountId?: string;
 }
 
 export interface Course {
@@ -23,6 +24,7 @@ export interface Course {
   maxStudents: number;
   image: string;
   status: 'active' | 'inactive';
+  documents?: { title: string; url: string }[];
   createdAt: string;
 }
 
@@ -46,6 +48,7 @@ export interface Schedule {
   startDate: string;
   endDate: string;
   status: 'active' | 'cancelled';
+  slot?: number;
 }
 
 export interface Enrollment {
@@ -75,4 +78,17 @@ export interface Rating {
   stars: number; // 1-5
   comment: string;
   createdAt: string;
+}
+
+export interface Score {
+  id: string;
+  studentId: string;
+  courseId: string;
+  enrollmentId: string;
+  regular?: number;
+  midterm?: number;
+  final?: number;
+  score?: number;
+  grade?: string;
+  updatedAt: string;
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { User, Lock, CheckCircle, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotify } from '../../contexts/NotificationContext';
+import { useToast } from '../../contexts/ToastContext';
 
 type Tab = 'profile' | 'password';
 
@@ -18,6 +20,8 @@ const roleColor: Record<string, string> = {
 
 export default function ProfilePage() {
   const { currentUser, updateProfile, updatePassword } = useAuth();
+  const { addNotification } = useNotify();
+  const { addToast } = useToast();
   const [tab, setTab] = useState<Tab>('profile');
 
   // Profile form state — khởi tạo từ currentUser
@@ -32,19 +36,23 @@ export default function ProfilePage() {
   const [confirmPass, setConfirmPass] = useState('');
   const [passMsg, setPassMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     if (!name) return;
-    updateProfile(currentUser!.id, { name, phone, avatar });
-    setProfileMsg({ ok: true, text: 'Cập nhật thông tin thành công!' });
-    setTimeout(() => setProfileMsg(null), 3000);
+    try {
+      await updateProfile(currentUser!.id, { name, phone, avatar });
+      setProfileMsg({ ok: true, text: 'Cập nhật thông tin thành công!' });
+      addToast('success', 'Cập nhật thông tin cá nhân thành công!');
+      addNotification('Cập nhật hồ sơ', 'Thông tin cá nhân đã được cập nhật', 'system', ['admin', 'teacher', 'student'], currentUser?.id);
+      setTimeout(() => setProfileMsg(null), 3000);
+    } catch {
+      setProfileMsg({ ok: false, text: 'Cập nhật thất bại. Vui lòng thử lại!' });
+      addToast('error', 'Cập nhật thất bại. Vui lòng thử lại!');
+      setTimeout(() => setProfileMsg(null), 3000);
+    }
   };
 
-  const handleChangePassword = () => {
+  const handleChangePassword = async () => {
     setPassMsg(null);
-    if (currentPass !== currentUser?.password) {
-      setPassMsg({ ok: false, text: 'Mật khẩu hiện tại không đúng.' });
-      return;
-    }
     if (newPass.length < 6) {
       setPassMsg({ ok: false, text: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
       return;
@@ -53,9 +61,16 @@ export default function ProfilePage() {
       setPassMsg({ ok: false, text: 'Mật khẩu xác nhận không khớp.' });
       return;
     }
-    updatePassword(currentUser!.id, newPass);
+    const err = await updatePassword(currentUser!.id, currentPass, newPass);
+    if (err) {
+      setPassMsg({ ok: false, text: err });
+      addToast('error', err);
+      return;
+    }
     setCurrentPass(''); setNewPass(''); setConfirmPass('');
     setPassMsg({ ok: true, text: 'Đổi mật khẩu thành công!' });
+    addToast('success', 'Đổi mật khẩu thành công!');
+    addNotification('Đổi mật khẩu', 'Mật khẩu đã được thay đổi thành công', 'system', ['admin', 'teacher', 'student'], currentUser?.id);
     setTimeout(() => setPassMsg(null), 3000);
   };
 

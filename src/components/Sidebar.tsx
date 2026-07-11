@@ -1,7 +1,8 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   BookOpen, Calendar, Users, User, Building2, CreditCard,
-  GraduationCap, LayoutDashboard, LogOut, Star, ShoppingCart, ChevronLeft, ChevronRight
+  GraduationCap, LayoutDashboard, LogOut, Star, ShoppingCart,
+  ChevronLeft, ChevronRight, TrendingUp
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useState } from 'react';
@@ -28,11 +29,16 @@ const navByRole: Record<string, NavItem[]> = {
     { label: 'Học sinh trong lớp', path: '/teacher/students', icon: <Users size={18} /> },
     { label: 'Môn học đang dạy', path: '/teacher/courses', icon: <BookOpen size={18} /> },
     { label: 'Lịch cá nhân', path: '/teacher/schedule', icon: <Calendar size={18} /> },
+    { label: 'Nhập điểm', path: '/teacher/points', icon: <TrendingUp size={18} /> },
+    { label: 'Quản lý Tài liệu', path: '/teacher/documents', icon: <BookOpen size={18} /> },
   ],
   student: [
     { label: 'Tổng quan', path: '/student', icon: <LayoutDashboard size={18} /> },
     { label: 'Lịch cá nhân', path: '/student/schedule', icon: <Calendar size={18} /> },
-    { label: 'Mua môn học', path: '/student/courses', icon: <ShoppingCart size={18} /> },
+    { label: 'Đăng ký môn học', path: '/student/courses', icon: <BookOpen size={18} /> },
+    { label: 'Giỏ hàng', path: '/student/cart', icon: <ShoppingCart size={18} /> },
+    { label: 'Kết quả học tập', path: '/student/results', icon: <TrendingUp size={18} /> },
+    { label: 'Tài liệu học tập', path: '/student/documents', icon: <BookOpen size={18} /> },
     { label: 'Đánh giá môn học', path: '/student/ratings', icon: <Star size={18} /> },
   ],
 };
@@ -61,7 +67,7 @@ export default function Sidebar() {
         <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center flex-shrink-0">
           <GraduationCap size={18} className="text-white" />
         </div>
-        {!collapsed && <span className="font-bold text-lg tracking-tight">EduManage</span>}
+        {!collapsed && <span className="font-bold text-lg tracking-tight">EduHub</span>}
       </div>
 
       {/* Nav items */}

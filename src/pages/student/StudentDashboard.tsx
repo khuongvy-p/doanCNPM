@@ -1,18 +1,39 @@
-import { BookOpen, Calendar, CreditCard, Star } from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, Calendar, CreditCard, Star, XCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
+import { useToast } from '../../contexts/ToastContext';
+import { useNotify } from '../../contexts/NotificationContext';
 import StatCard from '../../components/StatCard';
+import Modal from '../../components/Modal';
+import type { Enrollment, Course } from '../../types';
 
 export default function StudentDashboard() {
   const { currentUser, users } = useAuth();
-  const { courses, enrollments, schedules, payments, ratings } = useData();
+  const { courses, enrollments, schedules, payments, ratings, dispatch } = useData();
+  const { addToast } = useToast();
+  const { addNotification } = useNotify();
+
+  const [confirmCancel, setConfirmCancel] = useState<{ enrollment: Enrollment; course: Course } | null>(null);
 
   const myEnrollments = enrollments.filter(e => e.studentId === currentUser?.id && e.status === 'active');
   const myCourseIds = myEnrollments.map(e => e.courseId);
   const myPayments = payments.filter(p => p.studentId === currentUser?.id && p.status === 'paid');
   const myRatings = ratings.filter(r => r.studentId === currentUser?.id);
   const totalPaid = myPayments.reduce((s, p) => s + p.amount, 0);
+
+  const handleCancel = (enrollment: Enrollment, course: Course) => {
+    setConfirmCancel({ enrollment, course });
+  };
+
+  const handleConfirmCancel = () => {
+    if (!confirmCancel) return;
+    dispatch({ type: 'UPDATE_ENROLLMENT', payload: { ...confirmCancel.enrollment, status: 'cancelled' } });
+    addToast('success', 'Đã hủy đăng ký môn học.');
+    addNotification('Hủy đăng ký', `Đã hủy môn ${confirmCancel.course.name}`, 'system', ['student'], currentUser!.id);
+    setConfirmCancel(null);
+  };
 
   // Lấy lịch học của các môn đã đăng ký
   const mySchedules = schedules.filter(s => myCourseIds.includes(s.courseId) && s.status === 'active');
@@ -27,7 +48,7 @@ export default function StudentDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard label="Môn đang học" value={myEnrollments.length} icon={<BookOpen size={20} />} color="blue" />
         <StatCard label="Buổi học/tuần" value={mySchedules.length} icon={<Calendar size={20} />} color="emerald" />
-        <StatCard label="Đã thanh toán" value={`${(totalPaid / 1_000_000).toFixed(1)}M`} icon={<CreditCard size={20} />} color="violet" sub="đồng" />
+        <StatCard label="Đã thanh toán" value={totalPaid >= 1000000 ? `${(totalPaid / 1_000_000).toFixed(1)}M` : totalPaid.toLocaleString('vi-VN')} icon={<CreditCard size={20} />} color="violet" sub="đồng" />
         <StatCard label="Đánh giá đã gửi" value={myRatings.length} icon={<Star size={20} />} color="amber" />
       </div>
 
@@ -44,12 +65,23 @@ export default function StudentDashboard() {
               const teacher = users.find(u => u.id === course?.teacherId);
               if (!course) return null;
               return (
-                <div key={e.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                  <img src={course.image} alt={course.name} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+                <div key={e.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
+                  <Link to={`/student/course/${course.id}`} className="flex-shrink-0">
+                    <img src={course.image} alt={course.name} className="w-10 h-10 rounded-lg object-cover" />
+                  </Link>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-800 truncate">{course.name}</p>
+                    <Link to={`/student/course/${course.id}`}>
+                      <p className="text-sm font-medium text-gray-800 hover:text-blue-600 truncate">{course.name}</p>
+                    </Link>
                     <p className="text-xs text-gray-400">GV: {teacher?.name}</p>
                   </div>
+                  <button
+                    onClick={() => handleCancel(e, course)}
+                    className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    title="Hủy đăng ký"
+                  >
+                    <XCircle size={16} />
+                  </button>
                 </div>
               );
             })}
@@ -85,6 +117,16 @@ export default function StudentDashboard() {
           </div>
         </div>
       </div>
+
+      <Modal isOpen={!!confirmCancel} onClose={() => setConfirmCancel(null)} title="Xác nhận hủy đăng ký" size="sm">
+        <p className="text-sm text-gray-600">
+          Bạn có chắc muốn hủy đăng ký môn <strong>{confirmCancel?.course.name}</strong> không?
+        </p>
+        <div className="flex justify-end gap-3 mt-6">
+          <button onClick={() => setConfirmCancel(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Huỷ</button>
+          <button onClick={handleConfirmCancel} className="px-4 py-2 text-sm bg-red-500 text-white rounded-xl hover:bg-red-600 font-medium">Xác nhận</button>
+        </div>
+      </Modal>
     </div>
   );
 }
